@@ -111,8 +111,9 @@ class OboTravelClient:
 
     ``api_key`` is optional. When given it is sent in the ``X-OBO-Key``
     header so the request limits count per key instead of per address. It is
-    kept only on this object and never appears in ``repr()``, logs or error
-    messages.
+    sent only over https, or over http to localhost for tests. It is not shown
+    in ``repr()`` or in error messages. The key is kept on the object in a
+    private attribute; do not dump the object's attributes into logs.
     """
 
     def __init__(
@@ -227,6 +228,13 @@ class OboTravelClient:
             payload = None
         if _is_rpc_error(payload):
             self._raise_rpc_error(payload["error"], status=status, retry_after=retry_after)
+        if status == 401:
+            raise TransportError(
+                "The API key was not accepted (HTTP 401).",
+                code="INVALID_API_KEY",
+                status=status,
+                retryable=False,
+            ) from None
         if status == 503:
             raise TransportError(
                 "The server is unavailable (HTTP 503).",
@@ -404,6 +412,7 @@ class OboTravelClient:
         rooms: Rooms = None,
         currency: Optional[str] = None,
         source_context: Optional[str] = _UNSET,
+        hotel_token: Optional[str] = None,
     ) -> BookingLink:
         """A link to book on the website. Pass the URL on exactly as received.
 
@@ -414,6 +423,7 @@ class OboTravelClient:
         args = {
             "offer_id": offer_id,
             "hotel_id": hotel_id,
+            "hotel_token": hotel_token,
             "destination": destination,
             "destination_id": destination_id,
             "check_in": check_in,
@@ -567,6 +577,10 @@ class OboTravelClient:
         vibes: Optional[Sequence[str]] = None,
         destinations: Optional[Sequence[str]] = None,
         free_text: Optional[str] = None,
+        near_lat: Optional[float] = None,
+        near_lng: Optional[float] = None,
+        radius_km: Optional[int] = None,
+        near_label: Optional[str] = None,
     ) -> TripPlan:
         """Live price search, rate limited."""
         args = {
@@ -585,6 +599,10 @@ class OboTravelClient:
             "vibes": list(vibes) if vibes is not None else None,
             "destinations": list(destinations) if destinations is not None else None,
             "free_text": free_text,
+            "near_lat": near_lat,
+            "near_lng": near_lng,
+            "radius_km": radius_km,
+            "near_label": near_label,
         }
         return TripPlan.parse(self.call_tool("plan_trips", args).structured)
 
@@ -636,12 +654,14 @@ class OboTravelClient:
         weekends_only: Optional[bool] = None,
         min_stars: Optional[int] = None,
         guest_rating_min: Optional[float] = None,
+        hotel_token: Optional[str] = None,
     ) -> FlexibleDates:
         """Live price search, rate limited. The server picks the windows."""
         args = {
             "earliest_check_in": earliest_check_in,
             "latest_check_out": latest_check_out,
             "hotel_id": hotel_id,
+            "hotel_token": hotel_token,
             "destination": destination,
             "destination_id": destination_id,
             "nights": nights,

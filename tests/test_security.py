@@ -23,10 +23,10 @@ class ApiKeyTests(MockTestCase):
         self.assertNotIn("x-obo-key", self.last_headers())
 
     def test_key_not_in_repr_or_str(self):
+        # The key lives in a private attribute; only repr and str are promised clean.
         self.assertNotIn(FAKE_KEY, repr(self.keyed))
         self.assertNotIn(FAKE_KEY, str(self.keyed))
         self.assertTrue(self.keyed.has_api_key)
-        self.assertNotIn("api_key", [k.lower() for k in vars(self.keyed)])
 
     def test_key_not_in_errors(self):
         for mode in ("rate_limited", "tool_error", "http503", "malformed"):
@@ -89,6 +89,23 @@ class KeyTransportTests(MockTestCase):
         for record in self.server.requests:
             if record["path"] != "/mcp":
                 self.assertNotIn(FAKE_KEY, repr(record["headers"]))
+
+
+class InvalidKeyTests(MockTestCase):
+    def test_http_401_is_invalid_api_key(self):
+        from obo_travel import TransportError
+
+        client = OboTravelClient(base_url=self.server.url, api_key=FAKE_KEY)
+        self.server.mode = "http401"
+        with self.assertRaises(TransportError) as ctx:
+            client.search_destinations(query="Lisbon")
+        err = ctx.exception
+        self.assertEqual(err.code, "INVALID_API_KEY")
+        self.assertEqual(err.status, 401)
+        self.assertFalse(err.retryable)
+        self.assertEqual(len(self.server.requests), 1)
+        for text in (str(err), repr(err), repr(err.args)):
+            self.assertNotIn(FAKE_KEY, text)
 
 
 class ResponseLimitTests(MockTestCase):

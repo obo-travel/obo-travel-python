@@ -12,6 +12,7 @@ Modes (set ``server.mode``):
   "malformed"     HTTP 200 with a body that is not JSON
   "http400"       HTTP 400 with JSON-RPC error -32700, as for a parse error
   "http503json"   HTTP 503 with a plain JSON body (not JSON-RPC) and Retry-After
+  "http401"       HTTP 401, as for a key the server does not accept
   "redirect"      HTTP 302 from /mcp to /elsewhere on the same server
 
 Run it by hand with ``python tests/mock_server.py``; it prints its URL.
@@ -81,6 +82,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(404, b"")
         if mock.mode == "http503json":
             return self._json(503, {"error": {"code": "UNAVAILABLE", "message": "Down for maintenance."}}, {"Retry-After": "60"})
+        if mock.mode == "http401":
+            return self._json(401, {"error": {"code": "INVALID_API_KEY", "message": "Key not accepted."}})
         if mock.mode == "redirect":
             host, port = self.server.server_address[:2]
             return self._send(302, b"", {"Location": "http://{}:{}/elsewhere".format(host, port)})

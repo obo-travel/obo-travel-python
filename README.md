@@ -127,10 +127,11 @@ Tool errors raise a subclass of `ToolError` with `code`, `message`, `retryable`,
 | `DESTINATION_NOT_FOUND`, `HOTEL_NOT_FOUND` | `NotFoundError` | no |
 | `RATE_LIMITED` | `RateLimitedError` | yes, after `retry_after_seconds` |
 | `NO_AVAILABILITY`, `OFFER_EXPIRED`, `PRICE_CHANGED` | `NoAvailabilityError`, `OfferExpiredError`, `PriceChangedError` | yes |
-| `UPSTREAM_TIMEOUT`, `UPSTREAM_ERROR`, `TOOL_BUDGET_EXCEEDED`, `INTERNAL`, unknown codes | `ToolError` | as the server says |
+| `OFFER_NOT_AVAILABLE`, `UPSTREAM_TIMEOUT`, `UPSTREAM_ERROR`, `TOOL_BUDGET_EXCEEDED`, `INTERNAL`, unknown codes | `ToolError` | as the server says |
+| `INVALID_API_KEY` (HTTP 401, the key was not accepted) | `TransportError` | no |
 | HTTP 503, network errors, bad JSON | `TransportError` | 503 and network: yes |
 
-Limits per IP address: 30 requests a minute and 500 a day in all; live tools 10 a minute and 150 a day. Some tools count as more than one live call; the limits section of llms-full.txt has the details. A personal key, created on the website's developer page by a logged in user, makes the limits count per key instead.
+Limits per IP address: 30 requests a minute and 500 a day in all; live tools 10 a minute and 150 a day. Some tools count as more than one live call; the limits section of llms-full.txt has the details. A personal key, created on the website's developer page by a logged in user, makes the limits count per key instead. The client sends the key only over https (or to localhost for tests).
 
 The client never retries and never sleeps. When you get a retryable error, deciding whether and when to call again is up to you.
 

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "obo-travel"
 version = "0.1.0"
-description = "Python client and agent tools for the OBO Travel public, read only hotel search MCP server"
+description = "Python client, agent tools and command line for the 14 public search tools of the OBO Travel MCP server"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }

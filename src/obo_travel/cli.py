@@ -11,7 +11,7 @@ import sys
 from typing import Any, List, Optional
 
 from ._version import __version__
-from .agent_tools import LIVE_TOOLS, tool_definitions
+from .agent_tools import CATALOGUE_TOOLS, LIVE_TOOLS, tool_definitions
 from .client import DEFAULT_BASE_URL, OboTravelClient
 from .errors import OboTravelError
 from .models import price_text
@@ -33,7 +33,7 @@ def _common(parser: argparse.ArgumentParser, suppress: bool) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m obo_travel",
-        description="Read only hotel search with the OBO Travel MCP server. Booking happens on the website.",
+        description="Command line for the 14 public search tools of the OBO Travel MCP server. Booking happens on the website.",
     )
     parser.add_argument("--version", action="version", version="obo-travel " + __version__)
     _common(parser, suppress=False)
@@ -162,7 +162,12 @@ def _run(args: argparse.Namespace, client: OboTravelClient) -> None:
         if args.json:
             return _print_json(defs)
         for d in defs:
-            tag = "live" if d["name"] in LIVE_TOOLS else "catalogue"
+            if d["name"] in LIVE_TOOLS:
+                tag = "live"
+            elif d["name"] in CATALOGUE_TOOLS:
+                tag = "catalogue"
+            else:
+                tag = "other"
             print("{:<24} {}".format(d["name"], tag))
     elif cmd == "search":
         res = client.search_hotels(

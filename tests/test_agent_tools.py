@@ -39,7 +39,33 @@ class DefinitionTests(unittest.TestCase):
         defs = {d["name"]: d for d in tool_definitions(live=True)}
         self.assertEqual(defs["search_hotels"]["input_schema"]["required"], ["check_in", "check_out"])
         self.assertEqual(defs["compare_hotels"]["input_schema"]["required"], ["hotel_ids", "check_in", "check_out"])
+        self.assertEqual(defs["get_hotel_offers"]["input_schema"]["required"], ["check_in", "check_out"])
+        self.assertEqual(defs["get_offer_policies"]["input_schema"]["required"], ["offer_id"])
         self.assertNotIn("required", defs["get_booking_link"]["input_schema"])
+        self.assertNotIn("required", defs["get_hotel_details"]["input_schema"])
+
+    def test_static_copy_matches_wire_fixture(self):
+        from support import load_fixture
+
+        wire = load_fixture("tools_list")["tools"]
+        self.assertEqual(
+            [{"name": t["name"], "description": t["description"], "input_schema": t["inputSchema"]} for t in wire],
+            tool_definitions(live=True),
+        )
+
+    def test_schemas_are_strict(self):
+        for d in tool_definitions(live=True):
+            self.assertIs(d["input_schema"].get("additionalProperties"), False, d["name"])
+
+    def test_typed_methods_cover_every_schema_argument(self):
+        import inspect
+
+        from obo_travel import OboTravelClient
+
+        for d in tool_definitions(live=True):
+            params = set(inspect.signature(getattr(OboTravelClient, d["name"])).parameters) - {"self"}
+            missing = set(d["input_schema"]["properties"]) - params
+            self.assertEqual(missing, set(), d["name"])
 
     def test_copies_are_independent(self):
         tool_definitions()[0]["name"] = "changed"

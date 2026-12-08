@@ -215,7 +215,11 @@ class DestinationSearch:
         d = _d(value)
         return cls(
             query=d.get("query"),
-            candidates=[Destination.parse(c) for c in _l(d.get("candidates"))],
+            # Without a query the server lists cities under "destinations".
+            candidates=[
+                Destination.parse(c)
+                for c in _l(d.get("candidates") if "candidates" in d else d.get("destinations"))
+            ],
             ambiguous=d.get("ambiguous"),
             count=d.get("count"),
             note=d.get("note"),

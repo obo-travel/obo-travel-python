@@ -62,8 +62,20 @@ class CliTests(MockTestCase):
     def test_tools(self):
         code, out, _ = self.run_cli("tools")
         self.assertEqual(code, 0)
-        self.assertEqual(len(out.strip().splitlines()), 14)
-        self.assertIn("search_hotels", out)
+        lines = out.strip().splitlines()
+        self.assertEqual(len(lines), 14)
+        labels = {line.split()[0]: line.split()[1] for line in lines}
+        self.assertEqual(labels["search_hotels"], "live")
+        self.assertEqual(labels["search_destinations"], "catalogue")
+
+    def test_tools_other_label(self):
+        from unittest import mock as umock
+
+        extra = [{"name": "some_new_tool", "description": "", "inputSchema": {"type": "object"}}]
+        with umock.patch("obo_travel.client.OboTravelClient.list_tools", return_value=extra):
+            code, out, _ = self.run_cli("tools")
+        self.assertEqual(code, 0)
+        self.assertEqual(out.split(), ["some_new_tool", "other"])
 
     def test_search(self):
         code, out, _ = self.run_cli("search", "Lisbon", "--check-in", "2027-05-12", "--check-out", "2027-05-15", "--adults", "2")

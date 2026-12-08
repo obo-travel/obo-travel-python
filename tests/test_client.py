@@ -94,6 +94,20 @@ class ToolMethodTests(MockTestCase):
         args = self.last_call()["params"]["arguments"]
         self.assertEqual(args["rooms"], [{"adults": 2, "children": [5]}])
 
+    def test_hotel_token_through_call_tool(self):
+        self.client.call_tool("get_hotel_offers", {"hotel_token": "h_example_001", "check_in": "2027-05-12", "check_out": "2027-05-15"})
+        self.assertEqual(self.last_call()["params"]["arguments"]["hotel_token"], "h_example_001")
+
+    def test_hotel_token_arguments(self):
+        self.client.search_flexible_dates("2027-05-01", "2027-05-31", hotel_token="h_example_001")
+        self.assertEqual(
+            self.last_call()["params"]["arguments"],
+            {"earliest_check_in": "2027-05-01", "latest_check_out": "2027-05-31", "hotel_token": "h_example_001"},
+        )
+        self.server.requests.clear()
+        self.client.get_booking_link(hotel_token="h_example_001", source_context="Paris_Trip")
+        self.assertToolCall("get_booking_link", {"hotel_token": "h_example_001", "source_context": "Paris_Trip"})
+
     def test_get_hotel_details(self):
         res = self.client.get_hotel_details("h_example_001")
         self.assertToolCall("get_hotel_details", {"hotel_id": "h_example_001"})
@@ -184,9 +198,16 @@ class ToolMethodTests(MockTestCase):
         self.assertEqual(res.deals[0].raw["total_price"], 200)
 
     def test_plan_trips(self):
-        res = self.client.plan_trips(1000, currency="USD", travellers=2, vibes=["food"])
+        res = self.client.plan_trips(
+            1000, currency="USD", travellers=2, vibes=["beach"],
+            near_lat=38.72, near_lng=-9.14, radius_km=150, near_label="Lisbon",
+        )
         self.assertToolCall(
-            "plan_trips", {"budget": 1000, "currency": "USD", "travellers": 2, "vibes": ["food"]}
+            "plan_trips",
+            {
+                "budget": 1000, "currency": "USD", "travellers": 2, "vibes": ["beach"],
+                "near_lat": 38.72, "near_lng": -9.14, "radius_km": 150, "near_label": "Lisbon",
+            },
         )
         self.assertEqual(res.offers[0].name, "Example Garden Suites")
         self.assertFalse(res.offers[0].over_budget)
@@ -385,6 +406,11 @@ class TolerantParsingTests(unittest.TestCase):
         self.assertEqual(hotel.price, 120)
         self.assertEqual(hotel.raw["extra"], 1)
         self.assertIsNone(models.Freshness.parse("x"))
+        # without a query the server lists cities under "destinations"
+        listing = models.DestinationSearch.parse({"destinations": [{"destination_id": "d_example_lisbon", "name": "Lisbon"}]})
+        self.assertEqual([c.name for c in listing.candidates], ["Lisbon"])
+        both = models.DestinationSearch.parse({"candidates": [], "destinations": [{"name": "Lisbon"}]})
+        self.assertEqual(both.candidates, [])
         # older answers name the id hotel_token
         self.assertEqual(models.HotelResult.parse({"hotel_token": "h_example_002"}).hotel_id, "h_example_002")
         # an older offer shape with the room as an object still parses
