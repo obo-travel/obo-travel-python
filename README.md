@@ -6,6 +6,8 @@ A small Python client for the OBO Travel public MCP server, a read only hotel se
 pip install git+https://github.com/obo-travel/obo-travel-python
 ```
 
+> **Warning:** this package is not on PyPI. Install it only from the GitHub address shown above. A package named `obo-travel` on PyPI or any other registry is not ours.
+
 ```python
 from obo_travel import OboTravelClient
 from obo_travel.models import price_text
