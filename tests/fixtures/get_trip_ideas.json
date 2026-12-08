@@ -1,5 +1,5 @@
 {
-  "theme": "city break",
+  "theme": "city_break",
   "ideas": [
     {
       "city": "Lisbon",
@@ -10,7 +10,7 @@
     }
   ],
   "available_themes": [
-    "city break",
+    "city_break",
     "beach",
     "family"
   ]

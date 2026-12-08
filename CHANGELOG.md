@@ -4,7 +4,7 @@
 
 First release.
 
-- `OboTravelClient`: one method per tool of the public MCP server (14 tools), plus `call_tool`, `list_tools`, `initialize` and `ping`. Standard library only.
+- `OboTravelClient`: one method for each of the 14 public search tools of the MCP server, plus `call_tool`, `list_tools`, `initialize` and `ping`. Standard library only.
 - Typed results that tolerate unknown and missing fields and keep the raw dict in `.raw`.
 - Errors as exceptions (`ToolError`, `RateLimitedError`, `InvalidInputError`, `NotFoundError`, `OfferExpiredError`, `TransportError` and more). Nothing retries or sleeps.
 - Optional personal key sent in `X-OBO-Key`, never shown in `repr()` or error text.

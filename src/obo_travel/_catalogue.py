@@ -160,8 +160,7 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "get_price_calendar",
         "description": (
-            "Live nightly prices for one hotel across a date range. Counts once per "
-            "calendar month touched. Rate limited."
+            "Live nightly prices for one hotel across a date range. Rate limited."
         ),
         "input_schema": _schema(
             {
@@ -178,7 +177,7 @@ TOOLS: List[Dict[str, Any]] = [
         "name": "find_deals",
         "description": (
             "Live scan of upcoming short stays in a destination for the lowest prices. "
-            "Counts as 3 live calls. Rate limited."
+            "Rate limited."
         ),
         "input_schema": _schema(
             dict(
@@ -196,7 +195,7 @@ TOOLS: List[Dict[str, Any]] = [
         "name": "plan_trips",
         "description": (
             "Live trip planner: hotel stays that fit a total budget, with reasons and "
-            "booking links. Counts as 3 live calls. Rate limited."
+            "booking links. Rate limited."
         ),
         "input_schema": _schema(
             {
@@ -276,7 +275,7 @@ TOOLS: List[Dict[str, Any]] = [
         "name": "search_flexible_dates",
         "description": (
             "Live search for the lowest priced dates of a stay inside a window, for one "
-            "hotel or a destination. Counts as 3 live calls. Rate limited."
+            "hotel or a destination. Rate limited."
         ),
         "input_schema": _schema(
             dict(
@@ -316,8 +315,8 @@ TOOLS: List[Dict[str, Any]] = [
     {
         "name": "get_booking_link",
         "description": (
-            "A signed link to book on the website for an offer, a hotel or a "
-            "destination and stay. Pass the link on unchanged. No live price search."
+            "A link to book on the website for an offer, a hotel or a destination "
+            "and stay. Pass the link on exactly as received. No live price search."
         ),
         "input_schema": _schema(
             dict(

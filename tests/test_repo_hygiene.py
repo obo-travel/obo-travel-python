@@ -77,9 +77,17 @@ class HygieneTests(unittest.TestCase):
         self.assertNotIn("ssl._create_unverified_context", client)
         self.assertNotIn("CERT_NONE", client)
 
+    def test_no_claims_about_link_signatures(self):
+        word = "sig" + "ned"
+        paths = [os.path.join(ROOT, "README.md")]
+        for dirpath, _dirnames, filenames in os.walk(os.path.join(ROOT, "src")):
+            paths.extend(os.path.join(dirpath, f) for f in filenames if f.endswith(".py"))
+        for path in paths:
+            self.assertNotIn(word, read(path).lower(), os.path.relpath(path, ROOT))
+
     def test_readme_link_budget(self):
         readme = read(os.path.join(ROOT, "README.md"))
-        self.assertLessEqual(readme.count("onebookingonline.com"), 3)
+        self.assertEqual(readme.count("onebookingonline.com"), 3)
 
     def test_version_matches_pyproject(self):
         pyproject = read(os.path.join(ROOT, "pyproject.toml"))

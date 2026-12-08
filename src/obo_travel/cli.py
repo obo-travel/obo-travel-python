@@ -59,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("details", parents=[common], help="static details of a hotel")
     p.add_argument("hotel_id")
 
-    p = sub.add_parser("link", parents=[common], help="a signed link to book on the website")
+    p = sub.add_parser("link", parents=[common], help="a link to book on the website")
     p.add_argument("--offer-id")
     p.add_argument("--hotel-id")
     p.add_argument("--destination")

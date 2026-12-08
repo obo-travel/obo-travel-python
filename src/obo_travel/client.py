@@ -1,11 +1,12 @@
 """A small client for the OBO Travel public hotel search MCP server.
 
 Standard library only. One HTTP POST per call, no retries, no sleeping, no
-loops over dates or pages. The server is read only: there is no booking
+loops over dates or pages. This client has no booking, payment or account
 function. Booking and payment happen on the website through the links in
-each result, which are signed and must be passed on unchanged.
+each result, which must be passed on exactly as received.
 """
 
+import http.client
 import itertools
 import json
 import socket
@@ -63,6 +64,14 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def _is_rpc_error(payload: Any) -> bool:
+    """True for a JSON-RPC error answer, not for any JSON body with an "error" key."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("error"), dict):
+        return False
+    code = payload["error"].get("code")
+    return "jsonrpc" in payload or (isinstance(code, int) and not isinstance(code, bool))
 
 
 def _read_limited(stream: Any, limit: int) -> bytes:
@@ -178,6 +187,12 @@ class OboTravelClient:
                 code="NETWORK_ERROR",
                 retryable=True,
             ) from None
+        except http.client.HTTPException as exc:
+            raise TransportError(
+                "The connection failed: {}".format(type(exc).__name__),
+                code="NETWORK_ERROR",
+                retryable=True,
+            ) from None
         except OSError as exc:
             raise TransportError(
                 "Could not reach the server: {}".format(type(exc).__name__),
@@ -210,7 +225,7 @@ class OboTravelClient:
             payload = json.loads(_read_limited(exc, self.max_response_bytes).decode("utf-8"))
         except Exception:
             payload = None
-        if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
+        if _is_rpc_error(payload):
             self._raise_rpc_error(payload["error"], status=status, retry_after=retry_after)
         if status == 503:
             raise TransportError(
@@ -390,7 +405,7 @@ class OboTravelClient:
         currency: Optional[str] = None,
         source_context: Optional[str] = _UNSET,
     ) -> BookingLink:
-        """A signed link to book on the website. Pass the URL on unchanged.
+        """A link to book on the website. Pass the URL on exactly as received.
 
         ``source_context`` defaults to the client's value; pass None to send none.
         """
@@ -510,7 +525,7 @@ class OboTravelClient:
         adults: Optional[int] = None,
         currency: Optional[str] = None,
     ) -> PriceCalendar:
-        """Live nightly prices. Counts once per calendar month touched."""
+        """Live nightly prices for one hotel across a date range."""
         args = {
             "hotel_id": hotel_id,
             "start_date": start_date,
@@ -530,7 +545,7 @@ class OboTravelClient:
         rooms: Rooms = None,
         currency: Optional[str] = None,
     ) -> Deals:
-        """Live. Counts as 3 against the live limits."""
+        """Live price search, rate limited."""
         args = {"destination": destination, "nights": nights, "currency": currency}
         args.update(_occupancy(adults, children, children_ages, rooms))
         return Deals.parse(self.call_tool("find_deals", args).structured)
@@ -553,7 +568,7 @@ class OboTravelClient:
         destinations: Optional[Sequence[str]] = None,
         free_text: Optional[str] = None,
     ) -> TripPlan:
-        """Live. Counts as 3 against the live limits."""
+        """Live price search, rate limited."""
         args = {
             "budget": budget,
             "currency": currency,
@@ -622,7 +637,7 @@ class OboTravelClient:
         min_stars: Optional[int] = None,
         guest_rating_min: Optional[float] = None,
     ) -> FlexibleDates:
-        """Live. Counts as 3 against the live limits. The server picks the windows."""
+        """Live price search, rate limited. The server picks the windows."""
         args = {
             "earliest_check_in": earliest_check_in,
             "latest_check_out": latest_check_out,

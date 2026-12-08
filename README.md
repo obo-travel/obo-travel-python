@@ -1,6 +1,6 @@
 # obo-travel-python
 
-A small Python client for the OBO Travel public MCP server, a read only hotel search service run by One Booking Online. It gives you typed methods for the 14 tools, ready made tool definitions for language model agents, and a command line, using only the standard library.
+A small Python client for the OBO Travel public MCP server, a read only hotel search service run by One Booking Online. It gives you typed methods for the 14 public search tools, ready made tool definitions for language model agents, and a command line, using only the standard library.
 
 ```bash
 pip install git+https://github.com/obo-travel/obo-travel-python
@@ -28,7 +28,7 @@ Lisbon d_example_lisbon
 2027-05-21 to 2027-05-23 200 USD
 ```
 
-Both calls above are catalogue tools: they answer from data the site already holds and do not run a live price search. Python 3.9 or newer, no dependencies. See [the full tool reference](https://onebookingonline.com/mcp) for every argument and field.
+Both calls above are catalogue tools: they answer from data the site already holds and do not run a live price search. Python 3.9 or newer, no dependencies. See [the server's page](https://onebookingonline.com/mcp) for an overview; the arguments of every tool are in `client.list_tools()` and in llms-full.txt.
 
 ## The client
 
@@ -47,7 +47,7 @@ client = OboTravelClient(
 - `client.call_tool(name, arguments)` is the generic path. It returns a `ToolResult` with `.structured` (the typed JSON object), `.text` and `.correlation_id`.
 - `client.list_tools()`, `client.ping()` and `client.initialize()` are there too. You do not need to call `initialize()` first: the server is stateless.
 - Occupancy: `adults` (1 to 8 per room), `children` (0 to 4 per room), `children_ages`, and `rooms` as a number or a list like `[{"adults": 2, "children": [7]}]`.
-- Every result carries links to book on the website (`booking_url`, `hotel_url`, `search_url`, `planner_url`). They are signed: show or pass them on exactly as received.
+- Every result carries links to book on the website (`booking_url`, `hotel_url`, `search_url`, `planner_url`). Show or pass them on exactly as received.
 
 ## Agent tools
 
@@ -74,7 +74,7 @@ for _ in range(6):                     # a step budget for the model
 
 - `tool_definitions()` reads a static copy bundled with the package. Pass `client=` to fetch the server's own `tools/list` instead.
 - `dispatch()` never raises for tool or transport errors. It returns `{"error": {"code", "message", "retryable", "retry_after_seconds"}}` as JSON so your loop can go on and the model can read what went wrong.
-- `LIVE_TOOLS` and `CATALOGUE_TOOLS` are sets of tool names. Starting with catalogue tools keeps an agent clear of the live limits.
+- `LIVE_TOOLS` and `CATALOGUE_TOOLS` are sets of tool names. Catalogue tools do not run a live price search.
 - `examples/agent_loop.py` is a complete loop with a stub model you can run as is.
 - The text the server offers to assistants is at [llms-full.txt](https://onebookingonline.com/llms-full.txt); you can add it to your system prompt.
 
@@ -110,11 +110,11 @@ Add `--json` to print the raw structured result and `--base-url` to point at ano
 | `get_offer_policies` | The confirmed price and cancellation and payment terms of one offer | yes |
 | `get_price_calendar` | Nightly prices of one hotel across a date range | yes |
 | `compare_hotels` | Prices of 2 to 4 hotels side by side for the same stay | yes |
-| `find_deals` | Low priced short stays coming up in a place | yes (3) |
-| `plan_trips` | Stays that fit a total budget, with reasons | yes (3) |
-| `search_flexible_dates` | The lowest priced dates for a stay inside a window | yes (3) |
+| `find_deals` | Low priced short stays coming up in a place | yes |
+| `plan_trips` | Stays that fit a total budget, with reasons | yes |
+| `search_flexible_dates` | The lowest priced dates for a stay inside a window | yes |
 
-"Live" tools run a live price search and count against the live limits; "(3)" means one call counts as three. Offer ids expire after about 30 minutes.
+"Live" tools run a live price search and count against the live limits. Some tools count as more than one live call; the limits section of llms-full.txt has the details. Offer ids expire after about 30 minutes.
 
 ## Errors and limits
 
@@ -122,21 +122,21 @@ Tool errors raise a subclass of `ToolError` with `code`, `message`, `retryable`,
 
 | Situation | Exception | Retryable |
 | --- | --- | --- |
-| `INVALID_INPUT`, `INVALID_DATES`, `INVALID_OCCUPANCY`, `UNSUPPORTED_CURRENCY`, `DESTINATION_AMBIGUOUS` | `InvalidInputError` | no |
+| `INVALID_INPUT`, `INVALID_DATES`, `INVALID_OCCUPANCY`, `DESTINATION_AMBIGUOUS` | `InvalidInputError` | no |
+| `UNSUPPORTED_CURRENCY` | `InvalidInputError` | as the server says |
 | `DESTINATION_NOT_FOUND`, `HOTEL_NOT_FOUND` | `NotFoundError` | no |
 | `RATE_LIMITED` | `RateLimitedError` | yes, after `retry_after_seconds` |
 | `NO_AVAILABILITY`, `OFFER_EXPIRED`, `PRICE_CHANGED` | `NoAvailabilityError`, `OfferExpiredError`, `PriceChangedError` | yes |
 | `UPSTREAM_TIMEOUT`, `UPSTREAM_ERROR`, `TOOL_BUDGET_EXCEEDED`, `INTERNAL`, unknown codes | `ToolError` | as the server says |
 | HTTP 503, network errors, bad JSON | `TransportError` | 503 and network: yes |
 
-Limits per IP address: 30 requests a minute and 500 a day in all; live tools 10 a minute and 150 a day. `find_deals`, `plan_trips` and `search_flexible_dates` count as 3, `get_price_calendar` as 1 per calendar month it touches, and `ping` is free. A personal key, created on the website's developer page by a signed in user, makes the limits count per key instead.
+Limits per IP address: 30 requests a minute and 500 a day in all; live tools 10 a minute and 150 a day. Some tools count as more than one live call; the limits section of llms-full.txt has the details. A personal key, created on the website's developer page by a logged in user, makes the limits count per key instead.
 
 The client never retries and never sleeps. When you get a retryable error, deciding whether and when to call again is up to you.
 
 ## What this does not do
 
-- No booking, no payment and no account data. The server has no booking tool.
-- Booking happens on [One Booking Online](https://onebookingonline.com) through the links in each result.
+- This client has no booking, payment or account function. Booking happens on [One Booking Online](https://onebookingonline.com) through the links in each result.
 - No retries, no background threads, no loops over dates or pages, no caching.
 
 ## Development

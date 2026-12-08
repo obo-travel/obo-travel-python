@@ -1,7 +1,7 @@
 """Python client for the OBO Travel public, read only hotel search MCP server.
 
-There is no booking function: results carry signed links to book on the
-website. Pass those links on unchanged.
+This client has no booking, payment or account function: results carry links
+to book on the website. Pass those links on exactly as received.
 """
 
 from ._version import __version__
@@ -19,6 +19,7 @@ from .errors import (
 )
 from .models import (
     BookingLink,
+    Brand,
     Destination,
     Freshness,
     HotelResult,
@@ -43,6 +44,7 @@ __all__ = [
     "PriceChangedError",
     "TransportError",
     "BookingLink",
+    "Brand",
     "Destination",
     "Freshness",
     "HotelResult",

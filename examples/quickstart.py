@@ -1,7 +1,7 @@
 """Quickstart: catalogue tools only, no live price search.
 
 Resolves "Lisbon" to a destination, prints the lowest priced upcoming
-weekends and the search link. Links are signed: pass them on unchanged.
+weekends and the search link. Pass links on exactly as received.
 
     python examples/quickstart.py
 """

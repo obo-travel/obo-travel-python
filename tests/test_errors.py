@@ -98,6 +98,42 @@ class TransportErrorTests(MockTestCase):
         self.assertTrue(err.retryable)
         self.assertEqual(len(self.server.requests), 1, "the client must not retry")
 
+    def test_http_503_with_plain_json_body(self):
+        self.server.mode = "http503json"
+        with self.assertRaises(TransportError) as ctx:
+            self.client.search_destinations(query="Lisbon")
+        err = ctx.exception
+        self.assertEqual(err.code, "UNAVAILABLE")
+        self.assertEqual(err.status, 503)
+        self.assertTrue(err.retryable)
+        self.assertEqual(err.retry_after_seconds, 60)
+        self.assertIsNone(err.rpc_code)
+        self.assertEqual(len(self.server.requests), 1)
+
+    def test_rpc_error_detection(self):
+        from obo_travel.client import _is_rpc_error
+
+        self.assertTrue(_is_rpc_error({"jsonrpc": "2.0", "error": {"code": "X"}}))
+        self.assertTrue(_is_rpc_error({"error": {"code": -32700}}))
+        self.assertFalse(_is_rpc_error({"error": {"code": "UNAVAILABLE"}}))
+        self.assertFalse(_is_rpc_error({"error": {"code": True}}))
+        self.assertFalse(_is_rpc_error({"error": "text"}))
+        self.assertFalse(_is_rpc_error(None))
+
+    def test_http_exception_is_network_error(self):
+        import http.client
+        from unittest import mock
+
+        from obo_travel import client as client_module
+
+        for exc in (http.client.IncompleteRead(b""), http.client.BadStatusLine("x")):
+            with self.subTest(exc=type(exc).__name__):
+                with mock.patch.object(client_module._OPENER, "open", side_effect=exc):
+                    with self.assertRaises(TransportError) as ctx:
+                        self.client.ping()
+                self.assertEqual(ctx.exception.code, "NETWORK_ERROR")
+                self.assertTrue(ctx.exception.retryable)
+
     def test_http_503_on_tool(self):
         self.server.mode = "http503"
         with self.assertRaises(TransportError):

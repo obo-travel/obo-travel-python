@@ -9,22 +9,24 @@
     },
     "address": "1 Example Quay, Lisbon",
     "coordinates": {
-      "latitude": 38.7,
-      "longitude": -9.13
+      "lat": 38.7,
+      "lng": -9.13
     },
     "facilities": [
       "Free WiFi",
       "Bar",
       "Air conditioning"
     ],
+    "description": "A small invented hotel by the water, used in tests.",
+    "image_count": 12,
+    "check_in_time": null,
+    "check_out_time": null,
     "rooms": [
       {
-        "name": "Double Room",
-        "max_occupancy": 2
+        "name": "Double Room"
       },
       {
-        "name": "Family Room",
-        "max_occupancy": 4
+        "name": "Family Room"
       }
     ],
     "hotel_url": "https://onebookingonline.com/hotel/lisbon/harbour-view-hotel-h1001-1.html"

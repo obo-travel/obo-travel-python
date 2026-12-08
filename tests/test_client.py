@@ -100,7 +100,13 @@ class ToolMethodTests(MockTestCase):
         self.assertEqual(res.name, "Harbour View Hotel")
         self.assertEqual(res.stars, 4)
         self.assertEqual(len(res.rooms), 2)
+        self.assertEqual(res.rooms[0], {"name": "Double Room"})
         self.assertIn("Free WiFi", res.facilities)
+        self.assertEqual(res.coordinates, {"lat": 38.70, "lng": -9.13})
+        self.assertTrue(res.description)
+        self.assertEqual(res.image_count, 12)
+        self.assertIsNone(res.check_in_time)
+        self.assertIsNone(res.check_out_time)
 
     def test_get_hotel_offers(self):
         res = self.client.get_hotel_offers(
@@ -141,7 +147,19 @@ class ToolMethodTests(MockTestCase):
         self.assertToolCall("get_offer_policies", {"offer_id": OFFER_ID})
         self.assertTrue(res.free_cancellation)
         self.assertFalse(res.price_changed_since_search)
-        self.assertEqual(len(res.penalties), 1)
+        self.assertEqual(res.confirmed_price["total_price"], 300)
+        self.assertNotIn("amount", res.confirmed_price)
+        self.assertEqual([p["kind"] for p in res.penalties], ["percent", "nights"])
+        self.assertEqual(res.penalties[0]["fee_money"], {"amount": 150, "currency": "USD"})
+        self.assertIsNone(res.penalties[1]["to"])
+        self.assertEqual(res.hotel["hotel_id"], "h_example_001")
+        self.assertEqual(res.room, "Double Room")
+        self.assertEqual(res.nights, 3)
+        self.assertEqual(res.cancellation_deadline, "2027-05-09")
+        self.assertEqual(res.cancellation["kind"], "free_cancellation")
+        self.assertEqual(len(res.restrictions), 1)
+        self.assertEqual(res.payment["timing"], "pay_now")
+        self.assertTrue(res.note)
 
     def test_get_price_calendar(self):
         res = self.client.get_price_calendar("h_example_001", start_date="2027-05-01", end_date="2027-05-05")
@@ -156,7 +174,14 @@ class ToolMethodTests(MockTestCase):
         res = self.client.find_deals("Lisbon", nights=2)
         self.assertToolCall("find_deals", {"destination": "Lisbon", "nights": 2})
         self.assertEqual(res.deals[0].hotel_id, "h_example_001")
-        self.assertEqual(res.windows_checked, 6)
+        self.assertEqual(res.windows_checked, ["2027-05-12", "2027-05-19"])
+        self.assertEqual(res.windows_skipped, ["2027-05-26"])
+        self.assertEqual(res.destination, "Lisbon")
+        self.assertEqual(res.nights, 2)
+        self.assertTrue(res.note)
+        self.assertEqual(res.deals[0].board, "Room only")
+        self.assertEqual(res.deals[0].raw["hotel_token"], "h_example_001")
+        self.assertEqual(res.deals[0].raw["total_price"], 200)
 
     def test_plan_trips(self):
         res = self.client.plan_trips(1000, currency="USD", travellers=2, vibes=["food"])
@@ -168,8 +193,9 @@ class ToolMethodTests(MockTestCase):
         self.assertTrue(res.planner_url.startswith("https://"))
 
     def test_get_trip_ideas(self):
-        res = self.client.get_trip_ideas(theme="city break")
-        self.assertToolCall("get_trip_ideas", {"theme": "city break"})
+        res = self.client.get_trip_ideas(theme="city_break")
+        self.assertToolCall("get_trip_ideas", {"theme": "city_break"})
+        self.assertEqual(res.theme, "city_break")
         self.assertEqual(res.ideas[0].city, "Lisbon")
         self.assertIn("beach", res.available_themes)
 
@@ -180,8 +206,21 @@ class ToolMethodTests(MockTestCase):
     def test_list_brand_hotels(self):
         res = self.client.list_brand_hotels("Example Collection", country="PT")
         self.assertToolCall("list_brand_hotels", {"brand": "Example Collection", "country": "PT"})
-        self.assertEqual(res.brand, "Example Collection")
+        self.assertEqual(res.brand.name, "Example Collection")
+        self.assertEqual(res.brand.slug, "example-collection")
+        self.assertEqual(res.brand.raw["hotels_on_obo"], 2)
+        self.assertTrue(res.threshold)
+        self.assertEqual(res.from_price, {"amount": 80, "currency": "USD"})
+        self.assertEqual(res.regions[0]["label"], "Europe")
+        self.assertEqual(res.countries[0]["code"], "PT")
         self.assertEqual(len(res.hotels), 1)
+
+    def test_brand_as_plain_string(self):
+        from obo_travel.models import BrandHotels
+
+        res = BrandHotels.parse({"brand": "Example Collection"})
+        self.assertEqual(res.brand.name, "Example Collection")
+        self.assertIsNone(res.brand.slug)
 
     def test_compare_hotels(self):
         res = self.client.compare_hotels(

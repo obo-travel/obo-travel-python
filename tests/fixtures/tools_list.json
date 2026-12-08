@@ -321,7 +321,7 @@
     },
     {
       "name": "get_price_calendar",
-      "description": "Live nightly prices for one hotel across a date range. Counts once per calendar month touched. Rate limited.",
+      "description": "Live nightly prices for one hotel across a date range. Rate limited.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -359,7 +359,7 @@
     },
     {
       "name": "find_deals",
-      "description": "Live scan of upcoming short stays in a destination for the lowest prices. Counts as 3 live calls. Rate limited.",
+      "description": "Live scan of upcoming short stays in a destination for the lowest prices. Rate limited.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -441,7 +441,7 @@
     },
     {
       "name": "plan_trips",
-      "description": "Live trip planner: hotel stays that fit a total budget, with reasons and booking links. Counts as 3 live calls. Rate limited.",
+      "description": "Live trip planner: hotel stays that fit a total budget, with reasons and booking links. Rate limited.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -673,7 +673,7 @@
     },
     {
       "name": "search_flexible_dates",
-      "description": "Live search for the lowest priced dates of a stay inside a window, for one hotel or a destination. Counts as 3 live calls. Rate limited.",
+      "description": "Live search for the lowest priced dates of a stay inside a window, for one hotel or a destination. Rate limited.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -815,7 +815,7 @@
     },
     {
       "name": "get_booking_link",
-      "description": "A signed link to book on the website for an offer, a hotel or a destination and stay. Pass the link on unchanged. No live price search.",
+      "description": "A link to book on the website for an offer, a hotel or a destination and stay. Pass the link on exactly as received. No live price search.",
       "inputSchema": {
         "type": "object",
         "properties": {

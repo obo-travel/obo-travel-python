@@ -2,8 +2,8 @@
 
 Result shapes may grow over time, so every parser here tolerates unknown and
 missing fields. Each object keeps the full dict it was built from in ``.raw``.
-Links (``booking_url``, ``hotel_url``, ``search_url``, ``planner_url``) are
-signed: pass them on unchanged.
+Links (``booking_url``, ``hotel_url``, ``search_url``, ``planner_url``) must be
+passed on exactly as received.
 """
 
 from dataclasses import dataclass, field
@@ -29,6 +29,7 @@ __all__ = [
     "TripPlan",
     "TripIdea",
     "TripIdeas",
+    "Brand",
     "BrandHotels",
     "ComparedHotel",
     "HotelComparison",
@@ -305,7 +306,11 @@ class HotelDetails:
     stars: Optional[float] = None
     guest_rating: Any = None
     address: Any = None
-    coordinates: Any = None
+    coordinates: Optional[Dict[str, Any]] = None
+    description: Optional[str] = None
+    image_count: Optional[int] = None
+    check_in_time: Optional[str] = None
+    check_out_time: Optional[str] = None
     facilities: List[Any] = field(default_factory=list)
     rooms: List[Any] = field(default_factory=list)
     hotel_url: Optional[str] = None
@@ -322,7 +327,11 @@ class HotelDetails:
             stars=h.get("stars"),
             guest_rating=h.get("guest_rating"),
             address=h.get("address"),
-            coordinates=h.get("coordinates"),
+            coordinates=h.get("coordinates") if isinstance(h.get("coordinates"), dict) else None,
+            description=h.get("description"),
+            image_count=h.get("image_count"),
+            check_in_time=h.get("check_in_time"),
+            check_out_time=h.get("check_out_time"),
             facilities=_l(h.get("facilities")),
             rooms=_l(h.get("rooms")),
             hotel_url=h.get("hotel_url"),
@@ -400,16 +409,30 @@ class HotelOffers:
 
 @dataclass
 class OfferPolicies:
+    """``confirmed_price`` holds flat numbers (total_price, per_night, currency,
+    total_price_usd, per_night_usd). ``penalties`` items carry from, to, kind
+    and the fee fields; ``cancellation`` has the same shape as on an offer."""
+
     offer_id: Optional[str] = None
-    confirmed_price: Any = None
+    hotel: Optional[Dict[str, Any]] = None
+    room: Optional[str] = None
+    board: Optional[str] = None
+    meal_plan: Optional[str] = None
+    check_in: Optional[str] = None
+    check_out: Optional[str] = None
+    nights: Optional[int] = None
+    confirmed_price: Optional[Dict[str, Any]] = None
     price: PriceLike = None
     price_changed_since_search: Optional[bool] = None
     currency: Optional[str] = None
     free_cancellation: Optional[bool] = None
     free_cancellation_until: Optional[str] = None
-    cancellation: Any = None
-    penalties: List[Any] = field(default_factory=list)
-    payment: Any = None
+    cancellation_deadline: Optional[str] = None
+    cancellation: Optional[Dict[str, Any]] = None
+    penalties: List[Dict[str, Any]] = field(default_factory=list)
+    restrictions: List[str] = field(default_factory=list)
+    payment: Optional[Dict[str, Any]] = None
+    note: Optional[str] = None
     booking_url: Optional[str] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
@@ -418,15 +441,25 @@ class OfferPolicies:
         d = _d(value)
         return cls(
             offer_id=d.get("offer_id"),
-            confirmed_price=d.get("confirmed_price"),
+            hotel=d.get("hotel") if isinstance(d.get("hotel"), dict) else None,
+            room=d.get("room"),
+            board=d.get("board"),
+            meal_plan=d.get("meal_plan"),
+            check_in=d.get("check_in"),
+            check_out=d.get("check_out"),
+            nights=d.get("nights"),
+            confirmed_price=d.get("confirmed_price") if isinstance(d.get("confirmed_price"), dict) else None,
             price=_price(d.get("price")),
             price_changed_since_search=d.get("price_changed_since_search"),
             currency=d.get("currency"),
             free_cancellation=d.get("free_cancellation"),
             free_cancellation_until=d.get("free_cancellation_until"),
-            cancellation=d.get("cancellation"),
-            penalties=_l(d.get("penalties")),
-            payment=d.get("payment"),
+            cancellation_deadline=d.get("cancellation_deadline"),
+            cancellation=d.get("cancellation") if isinstance(d.get("cancellation"), dict) else None,
+            penalties=[x for x in _l(d.get("penalties")) if isinstance(x, dict)],
+            restrictions=[str(x) for x in _l(d.get("restrictions"))],
+            payment=d.get("payment") if isinstance(d.get("payment"), dict) else None,
+            note=d.get("note"),
             booking_url=d.get("booking_url"),
             raw=d,
         )
@@ -469,6 +502,8 @@ class Deal:
     hotel_id: Optional[str] = None
     hotel: Any = None
     stars: Optional[float] = None
+    board: Optional[str] = None
+    free_cancellation_until: Optional[str] = None
     price: PriceLike = None
     booking_url: Optional[str] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
@@ -482,6 +517,8 @@ class Deal:
             hotel_id=_hotel_id(d),
             hotel=d.get("hotel"),
             stars=d.get("stars"),
+            board=d.get("board"),
+            free_cancellation_until=d.get("free_cancellation_until"),
             price=_price(d.get("price")),
             booking_url=d.get("booking_url"),
             raw=d,
@@ -490,8 +527,12 @@ class Deal:
 
 @dataclass
 class Deals:
+    destination: Optional[str] = None
+    nights: Optional[int] = None
     deals: List[Deal] = field(default_factory=list)
-    windows_checked: Optional[int] = None
+    windows_checked: List[str] = field(default_factory=list)
+    windows_skipped: List[str] = field(default_factory=list)
+    note: Optional[str] = None
     currency: Optional[str] = None
     partial: Optional[bool] = None
     raw: Dict[str, Any] = field(default_factory=dict, repr=False)
@@ -500,8 +541,12 @@ class Deals:
     def parse(cls, value: Any) -> "Deals":
         d = _d(value)
         return cls(
+            destination=d.get("destination"),
+            nights=d.get("nights"),
             deals=[Deal.parse(x) for x in _l(d.get("deals"))],
-            windows_checked=d.get("windows_checked"),
+            windows_checked=[str(x) for x in _l(d.get("windows_checked"))],
+            windows_skipped=[str(x) for x in _l(d.get("windows_skipped"))],
+            note=d.get("note"),
             currency=d.get("currency"),
             partial=d.get("partial"),
             raw=d,
@@ -613,11 +658,27 @@ class TripIdeas:
 
 
 @dataclass
+class Brand:
+    name: Optional[str] = None
+    slug: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def parse(cls, value: Any) -> Optional["Brand"]:
+        if isinstance(value, dict):
+            return cls(name=value.get("name"), slug=value.get("slug"), raw=value)
+        if isinstance(value, str):  # tolerate a plain brand name
+            return cls(name=value)
+        return None
+
+
+@dataclass
 class BrandHotels:
-    brand: Optional[str] = None
-    from_price: Any = None
-    regions: List[Any] = field(default_factory=list)
-    countries: List[Any] = field(default_factory=list)
+    brand: Optional[Brand] = None
+    threshold: Optional[str] = None
+    from_price: Optional[Dict[str, Any]] = None
+    regions: List[Dict[str, Any]] = field(default_factory=list)
+    countries: List[Dict[str, Any]] = field(default_factory=list)
     hotels: List[Dict[str, Any]] = field(default_factory=list)
     url: Optional[str] = None
     currency: Optional[str] = None
@@ -627,10 +688,11 @@ class BrandHotels:
     def parse(cls, value: Any) -> "BrandHotels":
         d = _d(value)
         return cls(
-            brand=d.get("brand"),
-            from_price=d.get("from_price"),
-            regions=_l(d.get("regions")),
-            countries=_l(d.get("countries")),
+            brand=Brand.parse(d.get("brand")),
+            threshold=d.get("threshold"),
+            from_price=d.get("from_price") if isinstance(d.get("from_price"), dict) else None,
+            regions=[r for r in _l(d.get("regions")) if isinstance(r, dict)],
+            countries=[c for c in _l(d.get("countries")) if isinstance(c, dict)],
             hotels=[h for h in _l(d.get("hotels")) if isinstance(h, dict)],
             url=d.get("url"),
             currency=d.get("currency"),
