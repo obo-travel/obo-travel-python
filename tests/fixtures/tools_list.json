@@ -1,0 +1,917 @@
+{
+  "tools": [
+    {
+      "name": "search_destinations",
+      "description": "Resolve a place name or coordinates to destination candidates with a destination_id and a search link. No live prices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166 alpha-2 country code."
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "default": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "search_hotels",
+      "description": "Live price search for hotels in a destination or near a point for given dates and occupancy. Returns hotels with prices and booking links. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "destination": {
+            "type": "string",
+            "description": "A place name, for example a city."
+          },
+          "destination_id": {
+            "type": "string",
+            "description": "A destination_id from search_destinations."
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "max_distance_km": {
+            "type": "number"
+          },
+          "min_stars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "star_ratings": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "max_total_price": {
+            "type": "number"
+          },
+          "min_total_price": {
+            "type": "number"
+          },
+          "guest_rating_min": {
+            "type": "number"
+          },
+          "meal_plan": {
+            "type": "string"
+          },
+          "refundable_only": {
+            "type": "boolean"
+          },
+          "hotel_name": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "neighborhood": {
+            "type": "string"
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "country": {
+            "type": "string"
+          },
+          "sort": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 15
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Adults per room."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Children per room."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "description": "Age of each child."
+          },
+          "rooms": {
+            "description": "Number of rooms, or one entry per room.",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "adults": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 17
+                      }
+                    }
+                  },
+                  "required": [
+                    "adults"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "check_in",
+          "check_out"
+        ]
+      }
+    },
+    {
+      "name": "get_hotel_details",
+      "description": "Static details of one hotel: name, stars, guest rating, address, coordinates, facilities and room types. No live prices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel_id": {
+            "type": "string",
+            "description": "Opaque hotel id from an earlier result."
+          }
+        },
+        "required": [
+          "hotel_id"
+        ]
+      }
+    },
+    {
+      "name": "get_hotel_offers",
+      "description": "Live room offers for one hotel and stay, with price, board, cancellation and a booking link per offer. Offer ids expire after about 30 minutes. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel_id": {
+            "type": "string",
+            "description": "Opaque hotel id from an earlier result."
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "refundable_only": {
+            "type": "boolean"
+          },
+          "meal_plan": {
+            "type": "string"
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Adults per room."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Children per room."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "description": "Age of each child."
+          },
+          "rooms": {
+            "description": "Number of rooms, or one entry per room.",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "adults": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 17
+                      }
+                    }
+                  },
+                  "required": [
+                    "adults"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "hotel_id",
+          "check_in",
+          "check_out"
+        ]
+      }
+    },
+    {
+      "name": "get_offer_policies",
+      "description": "Live check of one offer: confirmed price, whether it changed since the search, cancellation penalties and payment terms. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        },
+        "required": [
+          "offer_id"
+        ]
+      }
+    },
+    {
+      "name": "get_price_calendar",
+      "description": "Live nightly prices for one hotel across a date range. Counts once per calendar month touched. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel_id": {
+            "type": "string",
+            "description": "Opaque hotel id from an earlier result."
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        },
+        "required": [
+          "hotel_id",
+          "start_date"
+        ]
+      }
+    },
+    {
+      "name": "find_deals",
+      "description": "Live scan of upcoming short stays in a destination for the lowest prices. Counts as 3 live calls. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "description": "A place name, for example a city."
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "default": 2
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Adults per room."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Children per room."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "description": "Age of each child."
+          },
+          "rooms": {
+            "description": "Number of rooms, or one entry per room.",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "adults": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 17
+                      }
+                    }
+                  },
+                  "required": [
+                    "adults"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "destination"
+        ]
+      }
+    },
+    {
+      "name": "plan_trips",
+      "description": "Live trip planner: hotel stays that fit a total budget, with reasons and booking links. Counts as 3 live calls. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "budget": {
+            "type": "number",
+            "minimum": 50,
+            "maximum": 100000
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "travellers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "child_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            }
+          },
+          "rooms": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "when": {
+            "type": "string",
+            "description": "When to travel."
+          },
+          "min_stars": {
+            "type": "integer",
+            "enum": [
+              0,
+              3,
+              4,
+              5
+            ]
+          },
+          "flex_nights": {
+            "type": "boolean"
+          },
+          "board": {
+            "type": "string"
+          },
+          "refundable_only": {
+            "type": "boolean"
+          },
+          "vibes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "free_text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget"
+        ]
+      }
+    },
+    {
+      "name": "get_trip_ideas",
+      "description": "Destination ideas for a theme, each with a reason and a search link. No live prices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_brand_hotels",
+      "description": "Hotels of one brand, grouped by country and region, with from prices and links. No live price search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        },
+        "required": [
+          "brand"
+        ]
+      }
+    },
+    {
+      "name": "compare_hotels",
+      "description": "Live side by side prices for 2 to 4 hotels and the same stay, with the cheapest refundable option of each. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "hotel_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 4
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "refundable_only": {
+            "type": "boolean"
+          },
+          "meal_plan": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "point_label": {
+            "type": "string"
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Adults per room."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Children per room."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "description": "Age of each child."
+          },
+          "rooms": {
+            "description": "Number of rooms, or one entry per room.",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "adults": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 17
+                      }
+                    }
+                  },
+                  "required": [
+                    "adults"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "hotel_ids",
+          "check_in",
+          "check_out"
+        ]
+      }
+    },
+    {
+      "name": "search_flexible_dates",
+      "description": "Live search for the lowest priced dates of a stay inside a window, for one hotel or a destination. Counts as 3 live calls. Rate limited.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "earliest_check_in": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "latest_check_out": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "hotel_id": {
+            "type": "string",
+            "description": "Opaque hotel id from an earlier result."
+          },
+          "destination": {
+            "type": "string",
+            "description": "A place name, for example a city."
+          },
+          "destination_id": {
+            "type": "string",
+            "description": "A destination_id from search_destinations."
+          },
+          "nights": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "max_total_price": {
+            "type": "number"
+          },
+          "weekends_only": {
+            "type": "boolean"
+          },
+          "min_stars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "guest_rating_min": {
+            "type": "number"
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Adults per room."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Children per room."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "description": "Age of each child."
+          },
+          "rooms": {
+            "description": "Number of rooms, or one entry per room.",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "adults": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 17
+                      }
+                    }
+                  },
+                  "required": [
+                    "adults"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "earliest_check_in",
+          "latest_check_out"
+        ]
+      }
+    },
+    {
+      "name": "find_cheapest_weekends",
+      "description": "The lowest priced upcoming weekends for a destination, from prices the site already tracks. No live price search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "description": "A place name, for example a city."
+          },
+          "destination_id": {
+            "type": "string",
+            "description": "A destination_id from search_destinations."
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 26
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          }
+        }
+      }
+    },
+    {
+      "name": "get_booking_link",
+      "description": "A signed link to book on the website for an offer, a hotel or a destination and stay. Pass the link on unchanged. No live price search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{24}$"
+          },
+          "hotel_id": {
+            "type": "string",
+            "description": "Opaque hotel id from an earlier result."
+          },
+          "destination": {
+            "type": "string",
+            "description": "A place name, for example a city."
+          },
+          "destination_id": {
+            "type": "string",
+            "description": "A destination_id from search_destinations."
+          },
+          "check_in": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "check_out": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code, default USD.",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "source_context": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9_.-]*$"
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Adults per room."
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Children per room."
+          },
+          "children_ages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 17
+            },
+            "description": "Age of each child."
+          },
+          "rooms": {
+            "description": "Number of rooms, or one entry per room.",
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "adults": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 8
+                    },
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 17
+                      }
+                    }
+                  },
+                  "required": [
+                    "adults"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

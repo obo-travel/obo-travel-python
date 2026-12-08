@@ -1,0 +1,43 @@
+{
+  "offer_id": "0123456789abcdef01234567",
+  "confirmed_price": {
+    "amount": 300,
+    "currency": "USD"
+  },
+  "price": {
+    "total": {
+      "amount": 300,
+      "currency": "USD"
+    },
+    "nightly": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "total_usd": 300,
+    "nightly_usd": 100,
+    "taxes_included": true,
+    "fees_included": true,
+    "extra_charges": [],
+    "inclusions_note": "Taxes and fees included."
+  },
+  "price_changed_since_search": false,
+  "currency": "USD",
+  "free_cancellation": true,
+  "free_cancellation_until": "2027-05-09",
+  "cancellation": "Free cancellation until 2027-05-09.",
+  "penalties": [
+    {
+      "from": "2027-05-10",
+      "amount": {
+        "amount": 100,
+        "currency": "USD"
+      }
+    }
+  ],
+  "payment": {
+    "timing": "pay_now",
+    "charge_at": null,
+    "note": "Paid in full when booking."
+  },
+  "booking_url": "https://onebookingonline.com/hotel/lisbon/harbour-view-hotel-h1001-1.html?check_in=2027-05-12&check_out=2027-05-15&adults=2&rooms=1"
+}
